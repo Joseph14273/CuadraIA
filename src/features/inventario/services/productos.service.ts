@@ -1,43 +1,41 @@
-import { supabase } from "@/shared/lib/supabase";
+import { ProductoItem, StockEstado } from '../../../shared/types/ui.types';
 
-import {
-  actualizarProductoSchema,
-  nuevoProductoSchema,
-  productoSchema,
-  type ActualizarProducto,
-  type NuevoProducto,
-  type Producto,
-} from "../schemas/producto.schema";
+export const INITIAL_PRODUCTOS: ProductoItem[] = [
+  {
+    id: '1',
+    nombre: 'Arroz 1 kg',
+    precioVenta: 2.5,
+    costo: 1.4,
+    stock: 15,
+    stockMinimo: 4,
+  },
+  {
+    id: '2',
+    nombre: 'Aceite Girasol 1 L',
+    precioVenta: 4.2,
+    costo: 2.9,
+    stock: 2,
+    stockMinimo: 3,
+  },
+  {
+    id: '3',
+    nombre: 'Huevos AA x12',
+    precioVenta: 3.1,
+    costo: 2.2,
+    stock: 0,
+    stockMinimo: 2,
+  },
+];
 
-const TABLA = "productos";
-
-export async function listarProductos(): Promise<Producto[]> {
-  const { data, error } = await supabase.from(TABLA).select("*").order("nombre");
-  if (error) throw error;
-  return productoSchema.array().parse(data);
+export function getStockEstado(stock: number, stockMinimo: number): StockEstado {
+  if (stock <= 0) return 'agotado';
+  if (stock <= stockMinimo) return 'bajo';
+  return 'ok';
 }
 
-export async function obtenerProducto(id: string): Promise<Producto | null> {
-  const { data, error } = await supabase.from(TABLA).select("*").eq("id", id).maybeSingle();
-  if (error) throw error;
-  return data ? productoSchema.parse(data) : null;
-}
-
-export async function crearProducto(input: NuevoProducto): Promise<Producto> {
-  const payload = nuevoProductoSchema.parse(input);
-  const { data, error } = await supabase.from(TABLA).insert(payload).select().single();
-  if (error) throw error;
-  return productoSchema.parse(data);
-}
-
-export async function actualizarProducto(id: string, cambios: ActualizarProducto): Promise<Producto> {
-  const payload = actualizarProductoSchema.parse(cambios);
-  const { data, error } = await supabase.from(TABLA).update(payload).eq("id", id).select().single();
-  if (error) throw error;
-  return productoSchema.parse(data);
-}
-
-export async function eliminarProducto(id: string): Promise<void> {
-  const { error } = await supabase.from(TABLA).delete().eq("id", id);
-  if (error) throw error;
+export function getStockLabel(stock: number, stockMinimo: number): string {
+  const estado = getStockEstado(stock, stockMinimo);
+  if (estado === 'agotado') return '¡Se acabó!';
+  if (estado === 'bajo') return `Quedan ${stock} · ¡Poco!`;
+  return `Quedan ${stock}`;
 }
