@@ -12,6 +12,11 @@ if (!supabaseUrl || !supabaseAnonKey) {
   );
 }
 
+/**
+ * Cliente único de Supabase para toda la app.
+ * La sesión se guarda en AsyncStorage para que el usuario no tenga que
+ * iniciar sesión cada vez que abre la app.
+ */
 export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
   auth: {
     storage: AsyncStorage,
