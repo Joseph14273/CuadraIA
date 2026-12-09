@@ -1,29 +1,45 @@
 import { z } from "zod";
 
-/** Qué quiso hacer el usuario al hablarle a "Cuadra". */
-export const intencionVozSchema = z.enum(["venta", "gasto", "fiado", "consulta", "desconocida"]);
-
-/** Un producto mencionado en la orden: "dos colas y un pan". */
-export const itemVozSchema = z.object({
-  producto: z.string().trim().min(1),
-  cantidad: z.number().positive().default(1),
-  precio_unitario: z.number().nonnegative().optional(),
-});
+/**
+ * Operaciones que la IA puede extraer de una frase.
+ * `abono` no existe como tipo en la tabla `movimientos`: se guarda como venta
+ * "Abono de <cliente>" y además descuenta la deuda en `fiados`.
+ */
+export const tipoOperacionVozSchema = z.enum(["venta", "gasto", "fiado", "abono"]);
 
 /**
- * Resultado de interpretar una orden de voz en el modo mostrador.
- * Es la forma que debe devolver la IA (Gemini/OpenRouter); se valida
- * con este schema antes de convertirla en movimiento o fiado.
+ * La IA a veces devuelve números como texto ("1.25" o "1,25") o null.
+ * null y "" se tratan como ausentes, para que apliquen los valores por defecto.
  */
+function aNumero(valor: unknown): unknown {
+  if (valor === null || valor === undefined || valor === "") return undefined;
+  if (typeof valor === "string") return Number(valor.replace(",", "."));
+  return valor;
+}
+
+/** Una operación extraída de la frase: "vendí 3 empanadas a 1.25". */
+export const operacionVozSchema = z
+  .object({
+    tipo: tipoOperacionVozSchema,
+    concepto: z.string().trim().min(1),
+    producto_id: z.string().trim().min(1).nullish(),
+    cantidad: z.preprocess(aNumero, z.number().positive().default(1)),
+    precio_unitario: z.preprocess(aNumero, z.number().nonnegative()),
+    total: z.preprocess(aNumero, z.number().nonnegative().optional()),
+    cliente: z.string().trim().min(1).nullish(),
+  })
+  .superRefine((op, ctx) => {
+    if ((op.tipo === "fiado" || op.tipo === "abono") && !op.cliente) {
+      ctx.addIssue({ code: "custom", path: ["cliente"], message: `Un ${op.tipo} necesita el nombre del cliente` });
+    }
+  });
+
+/** Respuesta completa de la IA para una orden de voz. Se valida antes de usarla. */
 export const vozOrdenSchema = z.object({
-  transcripcion: z.string().trim().min(1),
-  intencion: intencionVozSchema,
-  items: z.array(itemVozSchema).default([]),
-  monto_total: z.number().nonnegative().optional(),
-  cliente_nombre: z.string().trim().min(1).optional(),
-  confianza: z.number().min(0).max(1),
+  operaciones: z.array(operacionVozSchema).default([]),
+  respuesta_hablada: z.string().trim().min(1).max(400),
 });
 
-export type IntencionVoz = z.infer<typeof intencionVozSchema>;
-export type ItemVoz = z.infer<typeof itemVozSchema>;
+export type TipoOperacionVoz = z.infer<typeof tipoOperacionVozSchema>;
+export type OperacionVoz = z.infer<typeof operacionVozSchema>;
 export type VozOrden = z.infer<typeof vozOrdenSchema>;

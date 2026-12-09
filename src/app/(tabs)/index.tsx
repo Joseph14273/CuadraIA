@@ -1,113 +1,70 @@
 import { router } from "expo-router";
 import { useState } from "react";
-import { FlatList, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, FlatList, RefreshControl, StyleSheet, Text, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 
-import { nuevoMovimientoSchema, type TipoMovimiento } from "@/features/caja/schemas/movimiento.schema";
+import { BotonModoMostrador } from "@/features/caja/components/BotonModoMostrador";
+import { COLORES } from "@/features/caja/components/colores";
+import { GridKpis } from "@/features/caja/components/GridKpis";
+import { HeaderNegocio } from "@/features/caja/components/HeaderNegocio";
+import { ItemMovimiento } from "@/features/caja/components/ItemMovimiento";
+import { TarjetaDiagnosticoIA } from "@/features/caja/components/TarjetaDiagnosticoIA";
+import { useDiagnosticoIA } from "@/features/caja/hooks/useDiagnosticoIA";
+import { useKpisCaja, type Periodo } from "@/features/caja/hooks/useKpisCaja";
+import { useMovimientosCaja } from "@/features/caja/hooks/useMovimientosCaja";
 
-type MovimientoLocal = {
-  id: string;
-  tipo: TipoMovimiento;
-  monto: number;
-  descripcion: string;
-};
+const NOMBRE_NEGOCIO = "Mi tienda";
+const ALTO_BOTON_FLOTANTE = 80;
 
-/**
- * Placeholder de Caja: registra movimientos solo en memoria (useState)
- * y los valida con el mismo schema que usará el service de Supabase.
- */
+/** Dashboard de Caja: KPIs, diagnóstico IA y lista de movimientos del periodo. */
 export default function CajaScreen() {
-  const [monto, setMonto] = useState("");
-  const [descripcion, setDescripcion] = useState("");
-  const [error, setError] = useState<string | null>(null);
-  const [movimientos, setMovimientos] = useState<MovimientoLocal[]>([]);
+  const [periodo, setPeriodo] = useState<Periodo>("hoy");
+  const { movimientos, porCobrar, cargando, refrescando, error, refrescar } = useMovimientosCaja(periodo);
+  const kpis = useKpisCaja(movimientos, porCobrar);
+  const diagnostico = useDiagnosticoIA(movimientos, porCobrar, periodo);
 
-  const saldo = movimientos.reduce((total, m) => (m.tipo === "ingreso" ? total + m.monto : total - m.monto), 0);
-
-  const registrar = (tipo: TipoMovimiento) => {
-    const resultado = nuevoMovimientoSchema.safeParse({
-      tipo,
-      monto: Number(monto.replace(",", ".")),
-      descripcion: descripcion || undefined,
-    });
-    if (!resultado.success) {
-      setError(resultado.error.issues[0]?.message ?? "Datos inválidos");
-      return;
-    }
-    const { data } = resultado;
-    setMovimientos((prev) => [
-      { id: String(Date.now()), tipo: data.tipo, monto: data.monto, descripcion: data.descripcion ?? "" },
-      ...prev,
-    ]);
-    setMonto("");
-    setDescripcion("");
-    setError(null);
-  };
+  const encabezado = (
+    <View>
+      <HeaderNegocio nombreNegocio={NOMBRE_NEGOCIO} periodo={periodo} onCambiarPeriodo={setPeriodo} />
+      <GridKpis kpis={kpis} />
+      <TarjetaDiagnosticoIA
+        consejo={diagnostico.consejo}
+        cargando={diagnostico.cargando}
+        error={diagnostico.error}
+        onAnalizar={diagnostico.analizar}
+      />
+      <Text style={styles.subtitulo}>Movimientos</Text>
+      {error ? <Text style={styles.error}>{error}</Text> : null}
+    </View>
+  );
 
   return (
-    <View style={styles.container}>
-      <Text style={styles.etiqueta}>Saldo del día</Text>
-      <Text style={[styles.saldo, saldo < 0 && styles.negativo]}>${saldo.toFixed(2)}</Text>
-
-      <TextInput
-        style={styles.input}
-        placeholder="Monto (ej. 2.50)"
-        keyboardType="decimal-pad"
-        value={monto}
-        onChangeText={setMonto}
-      />
-      <TextInput
-        style={styles.input}
-        placeholder="Descripción (opcional)"
-        value={descripcion}
-        onChangeText={setDescripcion}
-      />
-      {error && <Text style={styles.error}>{error}</Text>}
-
-      <View style={styles.fila}>
-        <Pressable style={[styles.boton, styles.ingreso]} onPress={() => registrar("ingreso")}>
-          <Text style={styles.botonTexto}>+ Ingreso</Text>
-        </Pressable>
-        <Pressable style={[styles.boton, styles.egreso]} onPress={() => registrar("egreso")}>
-          <Text style={styles.botonTexto}>− Egreso</Text>
-        </Pressable>
-      </View>
-
+    <SafeAreaView style={styles.pantalla} edges={["top"]}>
       <FlatList
-        style={styles.lista}
         data={movimientos}
         keyExtractor={(m) => m.id}
-        ListEmptyComponent={<Text style={styles.vacio}>Todavía no hay movimientos.</Text>}
-        renderItem={({ item }) => (
-          <View style={styles.item}>
-            <Text>{item.descripcion || (item.tipo === "ingreso" ? "Venta" : "Gasto")}</Text>
-            <Text style={item.tipo === "egreso" ? styles.negativo : undefined}>
-              {item.tipo === "ingreso" ? "+" : "−"}${item.monto.toFixed(2)}
-            </Text>
-          </View>
-        )}
+        renderItem={({ item }) => <ItemMovimiento movimiento={item} />}
+        ListHeaderComponent={encabezado}
+        ListEmptyComponent={
+          cargando ? (
+            <ActivityIndicator style={styles.cargando} color={COLORES.primario} />
+          ) : error ? null : (
+            <Text style={styles.vacio}>Aún no hay movimientos. Usa el modo mostrador para registrar tu primera venta.</Text>
+          )
+        }
+        refreshControl={<RefreshControl refreshing={refrescando} onRefresh={refrescar} tintColor={COLORES.primario} />}
+        contentContainerStyle={[styles.contenido, { paddingBottom: ALTO_BOTON_FLOTANTE + 24 }]}
       />
-
-      <Pressable style={[styles.boton, styles.mostrador]} onPress={() => router.push("/modo-mostrador")}>
-        <Text style={styles.botonTexto}>🎙️ Abrir modo mostrador</Text>
-      </Pressable>
-    </View>
+      <BotonModoMostrador onPress={() => router.push("/modo-mostrador")} />
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, padding: 20, gap: 10 },
-  etiqueta: { fontSize: 14, opacity: 0.6, textAlign: "center" },
-  saldo: { fontSize: 36, fontWeight: "700", textAlign: "center", marginBottom: 8 },
-  negativo: { color: "#D93025" },
-  input: { borderWidth: 1, borderColor: "#ccc", borderRadius: 10, padding: 12, fontSize: 16 },
-  error: { color: "#D93025" },
-  fila: { flexDirection: "row", gap: 10 },
-  boton: { flex: 1, paddingVertical: 14, borderRadius: 12, alignItems: "center" },
-  ingreso: { backgroundColor: "#1E8E3E" },
-  egreso: { backgroundColor: "#D93025" },
-  mostrador: { flex: 0, backgroundColor: "#208AEF" },
-  botonTexto: { color: "#fff", fontSize: 16, fontWeight: "600" },
-  lista: { flex: 1 },
-  vacio: { textAlign: "center", opacity: 0.5, marginTop: 20 },
-  item: { flexDirection: "row", justifyContent: "space-between", paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: "#eee" },
+  pantalla: { flex: 1, backgroundColor: COLORES.fondo },
+  contenido: { padding: 16 },
+  subtitulo: { fontSize: 18, fontWeight: "700", color: COLORES.texto, marginTop: 4, marginBottom: 10 },
+  error: { color: COLORES.gasto, marginBottom: 10 },
+  cargando: { marginTop: 24 },
+  vacio: { textAlign: "center", color: COLORES.textoSuave, marginTop: 16, paddingHorizontal: 24 },
 });

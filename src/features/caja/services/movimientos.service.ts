@@ -11,8 +11,11 @@ import {
 
 const TABLA = "movimientos";
 
-export async function listarMovimientos(): Promise<Movimiento[]> {
-  const { data, error } = await supabase.from(TABLA).select("*").order("creado_en", { ascending: false });
+/** Movimientos del más reciente al más antiguo; con `desde`, solo los posteriores a esa fecha. */
+export async function listarMovimientos(opciones: { desde?: Date } = {}): Promise<Movimiento[]> {
+  let consulta = supabase.from(TABLA).select("*");
+  if (opciones.desde) consulta = consulta.gte("creado_en", opciones.desde.toISOString());
+  const { data, error } = await consulta.order("creado_en", { ascending: false });
   if (error) throw error;
   return movimientoSchema.array().parse(data);
 }
