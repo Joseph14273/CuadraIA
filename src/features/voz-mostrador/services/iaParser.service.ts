@@ -1,4 +1,4 @@
-import { generarJSON, type ProveedorIA } from "@/shared/lib/ia";
+import { generarJSON, type AudioIA, type ProveedorIA } from "@/shared/lib/ia";
 import { capitalizarNombre, redondearDinero } from "@/shared/lib/texto";
 
 import type { ProductoInventario } from "../schemas/tablasNegocio.schema";
@@ -8,6 +8,8 @@ import { vozOrdenSchema, type OperacionVoz } from "../schemas/vozOrden.schema";
 export type OperacionInterpretada = Omit<OperacionVoz, "total"> & { total: number };
 
 export type OrdenInterpretada = {
+  /** Texto de la orden: el escrito, o lo que la IA escuchó en el audio. */
+  transcripcion: string;
   operaciones: OperacionInterpretada[];
   respuestaHablada: string;
   proveedor: ProveedorIA;
@@ -20,6 +22,7 @@ El dueño te dicta en español coloquial lo que vendió, gastó, fió o le abona
 
 Devuelve SOLO este JSON:
 {
+  "transcripcion": "lo que dijo el dueño, palabra por palabra",
   "operaciones": [
     {
       "tipo": "venta" | "gasto" | "fiado" | "abono",
@@ -45,6 +48,8 @@ Reglas:
 - Si no dice el precio y el producto NO está en el inventario, NO incluyas esa operación y pide el precio en respuesta_hablada.
 - Números en palabras → dígitos: "un dólar veinticinco" = 1.25, "cincuenta centavos" = 0.5, "a dólar" = 1, "media docena" = 6.
 - Ignora la palabra de activación "Cuadra" al inicio.
+- Si la orden viene en un AUDIO, primero escúchala y escribe en "transcripcion" lo que dijo; luego extrae las operaciones.
+  Si el audio está vacío, es solo ruido o no se entiende, "operaciones": [] y pide que lo repita.
 - Si no entiendes nada, "operaciones": [] y en respuesta_hablada pide que lo repita con un ejemplo.
 
 respuesta_hablada: máximo 2 oraciones, amable y natural, como un ayudante de confianza. Resume lo registrado con montos
@@ -61,23 +66,43 @@ export async function interpretarOrdenVoz(
   const texto = textoTranscrito.trim();
   if (!texto) throw new Error("No escuché ninguna orden. Inténtalo de nuevo.");
 
+  const mensaje = `${bloqueInventario(inventarioActual)}\n\nORDEN DEL DUEÑO:\n"${texto}"`;
+  return interpretar(mensaje, texto);
+}
+
+/**
+ * Igual que interpretarOrdenVoz, pero la orden llega como audio grabado:
+ * Gemini la escucha, la transcribe y extrae las operaciones en un solo paso.
+ */
+export async function interpretarAudioVoz(
+  audio: AudioIA,
+  inventarioActual: ProductoInventario[],
+): Promise<OrdenInterpretada> {
+  const mensaje = `${bloqueInventario(inventarioActual)}\n\nORDEN DEL DUEÑO: está en el AUDIO adjunto.`;
+  return interpretar(mensaje, "", audio);
+}
+
+function bloqueInventario(inventarioActual: ProductoInventario[]): string {
   const inventario = inventarioActual.slice(0, MAX_PRODUCTOS_EN_PROMPT).map((p) => ({
     id: p.id,
     nombre: p.nombre,
     precio_venta: p.precio_venta,
     stock: p.stock,
   }));
+  return `INVENTARIO (JSON):\n${JSON.stringify(inventario)}`;
+}
 
-  const mensaje = `INVENTARIO (JSON):\n${JSON.stringify(inventario)}\n\nORDEN DEL DUEÑO:\n"${texto}"`;
-
+async function interpretar(mensaje: string, textoOriginal: string, audio?: AudioIA): Promise<OrdenInterpretada> {
   const { datos, proveedor } = await generarJSON({
     instrucciones: INSTRUCCIONES,
     mensaje,
+    audio,
     schema: vozOrdenSchema,
     temperatura: 0.1,
   });
 
   return {
+    transcripcion: textoOriginal || datos.transcripcion || "",
     operaciones: datos.operaciones.map(normalizarOperacion),
     respuestaHablada: datos.respuesta_hablada,
     proveedor,

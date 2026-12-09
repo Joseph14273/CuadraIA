@@ -36,6 +36,8 @@ export const operacionVozSchema = z
 
 /** Respuesta completa de la IA para una orden de voz. Se valida antes de usarla. */
 export const vozOrdenSchema = z.object({
+  /** Lo que la IA escuchó, cuando la orden llega como audio. */
+  transcripcion: z.string().trim().nullish(),
   operaciones: z.array(operacionVozSchema).default([]),
   respuesta_hablada: z.string().trim().min(1).max(400),
 });

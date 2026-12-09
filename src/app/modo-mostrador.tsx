@@ -3,7 +3,7 @@ import { useKeepAwake } from "expo-keep-awake";
 import { router } from "expo-router";
 import * as Speech from "expo-speech";
 import { StatusBar } from "expo-status-bar";
-import { useCallback, useState } from "react";
+import { useCallback } from "react";
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
@@ -11,8 +11,10 @@ import { BotonVozCentral } from "@/features/voz-mostrador/components/BotonVozCen
 import { EntradaOrden } from "@/features/voz-mostrador/components/EntradaOrden";
 import { ResumenOrden } from "@/features/voz-mostrador/components/ResumenOrden";
 import { ESTADO_VISUAL, TEMA } from "@/features/voz-mostrador/components/temaMostrador";
+import { useGrabadoraVoz } from "@/features/voz-mostrador/hooks/useGrabadoraVoz";
 import { useOrdenVoz, type EstadoMostrador } from "@/features/voz-mostrador/hooks/useOrdenVoz";
 import { useReconocimientoVoz } from "@/features/voz-mostrador/hooks/useReconocimientoVoz";
+import type { AudioIA } from "@/shared/lib/ia";
 
 /** Pantalla estrella: asistente de voz "Cuadra" para el mostrador. */
 export default function ModoMostradorScreen() {
@@ -21,17 +23,16 @@ export default function ModoMostradorScreen() {
   useKeepAwake(undefined, { suppressDeactivateWarnings: true });
 
   const orden = useOrdenVoz();
-  const [ultimaOrden, setUltimaOrden] = useState("");
+  const { procesar } = orden;
 
-  const procesarTexto = useCallback(
-    (texto: string) => {
-      setUltimaOrden(texto);
-      void orden.procesar(texto);
-    },
-    [orden.procesar],
-  );
+  const procesarTexto = useCallback((texto: string) => void procesar({ tipo: "texto", texto }), [procesar]);
+  const procesarAudio = useCallback((audio: AudioIA) => void procesar({ tipo: "audio", audio }), [procesar]);
 
-  const voz = useReconocimientoVoz({ alTerminar: procesarTexto });
+  // Voz híbrida: reconocimiento en vivo (development build o Chrome) si existe;
+  // si no (Expo Go), se graba el audio y Gemini lo escucha.
+  const reconocimiento = useReconocimientoVoz({ alTerminar: procesarTexto });
+  const grabadora = useGrabadoraVoz({ alTerminar: procesarAudio });
+  const voz = reconocimiento.disponible ? reconocimiento : grabadora;
 
   const estado: EstadoMostrador = voz.escuchando ? "escuchando" : orden.estado;
   const visual = ESTADO_VISUAL[estado];
@@ -77,9 +78,16 @@ export default function ModoMostradorScreen() {
             {estado === "listo" && !voz.disponible ? "Micrófono no disponible aquí: escribe o toca un ejemplo" : visual.ayuda}
           </Text>
 
-          {voz.escuchando && voz.parcial ? <Text style={styles.transcripcion}>“{voz.parcial}”</Text> : null}
-          {!voz.escuchando && ultimaOrden && estado !== "listo" ? (
-            <Text style={styles.transcripcion}>“{ultimaOrden}”</Text>
+          {voz.escuchando && voz.parcial ? (
+            <Text style={voz.motor === "grabacion" ? styles.ayuda : styles.transcripcion}>
+              {voz.motor === "grabacion" ? voz.parcial : `“${voz.parcial}”`}
+            </Text>
+          ) : null}
+          {!voz.escuchando && estado === "procesando" && !orden.textoOrden ? (
+            <Text style={styles.ayuda}>Escuchando tu audio…</Text>
+          ) : null}
+          {!voz.escuchando && orden.textoOrden && estado !== "listo" ? (
+            <Text style={styles.transcripcion}>“{orden.textoOrden}”</Text>
           ) : null}
 
           {voz.error ? <Text style={styles.error}>{voz.error}</Text> : null}

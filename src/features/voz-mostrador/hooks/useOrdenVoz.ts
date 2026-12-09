@@ -1,7 +1,7 @@
 import * as Speech from "expo-speech";
 import { useCallback, useEffect, useState } from "react";
 
-import { ErrorIA, type ProveedorIA } from "@/shared/lib/ia";
+import { ErrorIA, type AudioIA, type ProveedorIA } from "@/shared/lib/ia";
 
 import type { ProductoInventario } from "../schemas/tablasNegocio.schema";
 import {
@@ -10,10 +10,13 @@ import {
   resumenHablado,
   type OperacionEjecutada,
 } from "../services/ejecutarOrdenVoz.service";
-import { interpretarOrdenVoz } from "../services/iaParser.service";
+import { interpretarAudioVoz, interpretarOrdenVoz, type OrdenInterpretada } from "../services/iaParser.service";
 import { listarInventario } from "../services/inventarioNegocio.service";
 
 export type EstadoMostrador = "listo" | "escuchando" | "procesando" | "confirmando";
+
+/** Una orden puede llegar escrita (texto, ejemplo o voz en vivo) o como audio grabado. */
+export type EntradaOrden = { tipo: "texto"; texto: string } | { tipo: "audio"; audio: AudioIA };
 
 const OPCIONES_VOZ = { language: "es-ES", rate: 1.0 } as const;
 
@@ -32,6 +35,8 @@ export function useOrdenVoz() {
   const [inventario, setInventario] = useState<ProductoInventario[]>([]);
   const [resultados, setResultados] = useState<OperacionEjecutada[]>([]);
   const [respuesta, setRespuesta] = useState("");
+  /** Texto de la orden en curso: lo escrito o lo que la IA escuchó en el audio. */
+  const [textoOrden, setTextoOrden] = useState("");
   const [proveedor, setProveedor] = useState<ProveedorIA | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [deshaciendo, setDeshaciendo] = useState<string | null>(null);
@@ -55,14 +60,19 @@ export function useOrdenVoz() {
   }, [recargarInventario]);
 
   const procesar = useCallback(
-    async (texto: string) => {
+    async (entrada: EntradaOrden) => {
       setEstado("procesando");
       setError(null);
       setResultados([]);
       setRespuesta("");
+      setTextoOrden(entrada.tipo === "texto" ? entrada.texto : "");
       try {
-        const orden = await interpretarOrdenVoz(texto, inventario);
+        const orden: OrdenInterpretada =
+          entrada.tipo === "texto"
+            ? await interpretarOrdenVoz(entrada.texto, inventario)
+            : await interpretarAudioVoz(entrada.audio, inventario);
         setProveedor(orden.proveedor);
+        if (orden.transcripcion) setTextoOrden(orden.transcripcion);
 
         if (orden.operaciones.length === 0) {
           setRespuesta(orden.respuestaHablada);
@@ -81,7 +91,11 @@ export function useOrdenVoz() {
       } catch (e) {
         const mensaje =
           e instanceof ErrorIA || e instanceof Error ? e.message : "Algo salió mal. Inténtalo de nuevo.";
-        setError(mensaje);
+        // En desarrollo se muestra también el motivo técnico (qué respondió cada proveedor).
+        const detalle =
+          __DEV__ && e instanceof ErrorIA && Array.isArray(e.detalle) ? `\n\n[detalle] ${e.detalle.join(" | ")}` : "";
+        if (__DEV__) console.warn("[IA] Error procesando la orden", e instanceof ErrorIA ? e.detalle : e);
+        setError(mensaje + detalle);
         hablar(mensaje);
         setEstado("listo");
       }
@@ -113,6 +127,7 @@ export function useOrdenVoz() {
     Speech.stop();
     setResultados([]);
     setRespuesta("");
+    setTextoOrden("");
     setError(null);
     setEstado("listo");
   }, []);
@@ -123,6 +138,7 @@ export function useOrdenVoz() {
     inventario,
     resultados,
     respuesta,
+    textoOrden,
     proveedor,
     error,
     deshaciendo,

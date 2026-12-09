@@ -33,7 +33,13 @@
           "imageWidth": 76
         }
       ],
-      "expo-speech-recognition"
+      "expo-speech-recognition",
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "CuadraIA usa el micrófono para registrar tus ventas por voz."
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,
