@@ -1,33 +1,66 @@
-import { z } from "zod";
+import { z } from 'zod';
 
-export const unidadSchema = z.enum(["unidad", "kg", "litro", "paquete"]);
+const validMoneyText = (label: string, allowZero = false) =>
+  z
+    .string({ error: `Escribe ${label}` })
+    .trim()
+    .min(1, `Escribe ${label}`)
+    .refine(
+      (val) => {
+        const num = Number(val.replace(',', '.'));
+        return Number.isFinite(num);
+      },
+      { message: `Escribe un monto válido en ${label}` }
+    )
+    .refine(
+      (val) => {
+        const num = Number(val.replace(',', '.'));
+        return allowZero ? num >= 0 : num > 0;
+      },
+      {
+        message: allowZero
+          ? `${label} no puede ser menor a $0.00`
+          : `${label} debe ser mayor a $0.00`,
+      }
+    );
 
-/** Campos editables de un producto (sin valores por defecto). */
-const productoBaseSchema = z.object({
-  nombre: z.string().trim().min(1, "El nombre es obligatorio").max(100),
-  precio: z.number().nonnegative("El precio no puede ser negativo"),
-  stock: z.number().int("El stock debe ser un número entero").nonnegative(),
-  stock_minimo: z.number().int().nonnegative(),
-  unidad: unidadSchema,
+const validIntegerText = (label: string, minValue = 0) =>
+  z
+    .string({ error: `Escribe ${label}` })
+    .trim()
+    .min(1, `Escribe ${label}`)
+    .refine(
+      (val) => {
+        const num = Number(val.replace(',', '.'));
+        return Number.isInteger(num);
+      },
+      { message: `${label} debe ser un número entero (ej. 10)` }
+    )
+    .refine(
+      (val) => {
+        const num = Number(val.replace(',', '.'));
+        return num >= minValue;
+      },
+      { message: `${label} no puede ser menor a ${minValue}` }
+    );
+
+export const productoSchema = z.object({
+  nombre: z
+    .string({ error: 'Escribe el nombre del producto' })
+    .trim()
+    .min(2, 'El nombre debe tener al menos 2 letras'),
+  precioVenta: validMoneyText('el precio de venta', false),
+  costo: validMoneyText('el costo', true),
+  stock: validIntegerText('la cantidad actual', 0),
+  stockMinimo: validIntegerText('el aviso de poco stock', 0),
 });
 
-/** Fila de la tabla `productos` tal como la devuelve Supabase. */
-export const productoSchema = productoBaseSchema.extend({
-  id: z.uuid(),
-  creado_en: z.iso.datetime({ offset: true }),
-});
+export type ProductoFormValues = z.infer<typeof productoSchema>;
 
-/** Datos para crear un producto. */
-export const nuevoProductoSchema = productoBaseSchema.extend({
-  stock: z.number().int("El stock debe ser un número entero").nonnegative().default(0),
-  stock_minimo: z.number().int().nonnegative().default(0),
-  unidad: unidadSchema.default("unidad"),
-});
-
-/** Datos para editar un producto: solo se envían los campos que cambian. */
-export const actualizarProductoSchema = productoBaseSchema.partial();
-
-export type Unidad = z.infer<typeof unidadSchema>;
-export type Producto = z.infer<typeof productoSchema>;
-export type NuevoProducto = z.input<typeof nuevoProductoSchema>;
-export type ActualizarProducto = z.input<typeof actualizarProductoSchema>;
+export interface ProductoParsedValues {
+  nombre: string;
+  precioVenta: number;
+  costo: number;
+  stock: number;
+  stockMinimo: number;
+}
