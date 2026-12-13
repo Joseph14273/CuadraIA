@@ -47,7 +47,7 @@ Features actuales: `caja`, `inventario`, `fiados`, `voz-mostrador`.
 
 Reglas:
 - `src/app/` importa de `features/` y `shared/`, nunca al revés.
-- Un feature no importa archivos internos de otro feature; lo común va en `shared/`.
+- Entre features solo se importan `services/` y `schemas/` (su API pública); nunca `components/` ni `hooks/` de otro feature. Lo común va en `shared/`.
 - Usa el alias `@/` (apunta a `src/`): `import { supabase } from "@/shared/lib/supabase"`.
 
 ## Supabase
