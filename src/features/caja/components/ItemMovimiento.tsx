@@ -1,16 +1,16 @@
-import Ionicons from "@expo/vector-icons/Ionicons";
+import { Mic, PenLine } from "lucide-react-native";
 import { StyleSheet, Text, View } from "react-native";
 
 import { formatearDinero } from "@/shared/lib/texto";
 
 import { esAbono, type Movimiento } from "../schemas/movimiento.schema";
-import { COLORES } from "./colores";
+import { colors } from "@/shared/theme/colors";
 
 const ESTILO_TIPO = {
-  venta: { etiqueta: "Venta", color: COLORES.venta, fondo: COLORES.ventaFondo, signo: "+" },
-  abono: { etiqueta: "Abono", color: COLORES.venta, fondo: COLORES.ventaFondo, signo: "+" },
-  gasto: { etiqueta: "Gasto", color: COLORES.gasto, fondo: COLORES.gastoFondo, signo: "−" },
-  fiado: { etiqueta: "Fiado", color: COLORES.fiado, fondo: COLORES.fiadoFondo, signo: "" },
+  venta: { etiqueta: "Venta", color: colors.successText, fondo: colors.successBg, signo: "+" },
+  abono: { etiqueta: "Abono", color: colors.successText, fondo: colors.successBg, signo: "+" },
+  gasto: { etiqueta: "Gasto", color: colors.dangerText, fondo: colors.dangerBg, signo: "−" },
+  fiado: { etiqueta: "Fiado", color: colors.warningText, fondo: colors.warningBg, signo: "" },
 } as const;
 
 function hora(iso: string): string {
@@ -31,7 +31,7 @@ export function ItemMovimiento({ movimiento }: { movimiento: Movimiento }) {
             <Text style={[styles.badgeTexto, { color: estilo.color }]}>{estilo.etiqueta}</Text>
           </View>
           <View style={styles.origen} accessibilityLabel={porVoz ? "Registrado por voz" : "Registrado a mano"}>
-            <Ionicons name={porVoz ? "mic" : "create-outline"} size={12} color={COLORES.textoSuave} />
+            {porVoz ? <Mic size={12} color={colors.textMuted} /> : <PenLine size={12} color={colors.textMuted} />}
             <Text style={styles.origenTexto}>{porVoz ? "Voz" : "Manual"}</Text>
           </View>
           <Text style={styles.hora}>{hora(movimiento.creado_en)}</Text>
@@ -41,7 +41,7 @@ export function ItemMovimiento({ movimiento }: { movimiento: Movimiento }) {
         </Text>
         {detalle || movimiento.cliente ? (
           <Text style={styles.secundario} numberOfLines={1}>
-            {[detalle, movimiento.cliente ? `👤 ${movimiento.cliente}` : null].filter(Boolean).join("  ·  ")}
+            {[detalle, movimiento.cliente ? `Cliente: ${movimiento.cliente}` : null].filter(Boolean).join("  ·  ")}
           </Text>
         ) : null}
       </View>
@@ -57,7 +57,7 @@ const styles = StyleSheet.create({
   fila: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: COLORES.tarjeta,
+    backgroundColor: colors.surface,
     borderRadius: 14,
     padding: 14,
     marginBottom: 8,
@@ -68,9 +68,9 @@ const styles = StyleSheet.create({
   badge: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: 6 },
   badgeTexto: { fontSize: 12, fontWeight: "700" },
   origen: { flexDirection: "row", alignItems: "center", gap: 3 },
-  origenTexto: { fontSize: 12, color: COLORES.textoSuave },
-  hora: { fontSize: 12, color: COLORES.textoSuave, marginLeft: "auto" },
-  concepto: { fontSize: 16, fontWeight: "600", color: COLORES.texto },
-  secundario: { fontSize: 13, color: COLORES.textoSuave },
+  origenTexto: { fontSize: 12, color: colors.textMuted },
+  hora: { fontSize: 12, color: colors.textMuted, marginLeft: "auto" },
+  concepto: { fontSize: 16, fontWeight: "600", color: colors.textPrimary },
+  secundario: { fontSize: 13, color: colors.textMuted },
   monto: { fontSize: 17, fontWeight: "800" },
 });

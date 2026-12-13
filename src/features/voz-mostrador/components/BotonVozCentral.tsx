@@ -1,16 +1,15 @@
-import Ionicons from "@expo/vector-icons/Ionicons";
-import type { ComponentProps } from "react";
+import { Mic, Plus, Square, type LucideIcon } from "lucide-react-native";
 import { useEffect, useRef } from "react";
 import { ActivityIndicator, Animated, Easing, Platform, Pressable, StyleSheet, View } from "react-native";
 
 import type { EstadoMostrador } from "../hooks/useOrdenVoz";
 import { ESTADO_VISUAL } from "./temaMostrador";
 
-const ICONOS: Record<EstadoMostrador, ComponentProps<typeof Ionicons>["name"]> = {
-  listo: "mic",
-  escuchando: "stop",
-  procesando: "mic",
-  confirmando: "add",
+const ICONOS: Record<EstadoMostrador, LucideIcon> = {
+  listo: Mic,
+  escuchando: Square, // "detener"
+  procesando: Mic,
+  confirmando: Plus, // nueva orden
 };
 
 const TAMANO = 150;
@@ -24,6 +23,7 @@ type Props = {
 export function BotonVozCentral({ estado, onPress }: Props) {
   const onda = useRef(new Animated.Value(0)).current;
   const color = ESTADO_VISUAL[estado].color;
+  const Icono = ICONOS[estado];
   const animado = estado === "escuchando" || estado === "procesando";
 
   useEffect(() => {
@@ -61,9 +61,9 @@ export function BotonVozCentral({ estado, onPress }: Props) {
         accessibilityLabel={ESTADO_VISUAL[estado].titulo}
       >
         {estado === "procesando" ? (
-          <ActivityIndicator size="large" color="#fff" />
+          <ActivityIndicator size="large" color={ESTADO_VISUAL[estado].icono} />
         ) : (
-          <Ionicons name={ICONOS[estado]} size={60} color="#fff" />
+          <Icono size={56} color={ESTADO_VISUAL[estado].icono} fill={estado === "escuchando" ? ESTADO_VISUAL[estado].icono : "none"} />
         )}
       </Pressable>
     </View>

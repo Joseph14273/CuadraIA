@@ -1,5 +1,5 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import Ionicons from "@expo/vector-icons/Ionicons";
+import { Send } from "lucide-react-native";
 import { Controller, useForm } from "react-hook-form";
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 
@@ -66,7 +66,7 @@ export function EntradaOrden({ deshabilitado, onEnviar }: Props) {
           accessibilityRole="button"
           accessibilityLabel="Enviar orden escrita"
         >
-          <Ionicons name="send" size={20} color="#fff" />
+          <Send size={20} color={TEMA.texto} />
         </Pressable>
       </View>
       {errors.texto ? <Text style={styles.error}>{errors.texto.message}</Text> : null}
@@ -103,7 +103,7 @@ const styles = StyleSheet.create({
     color: TEMA.texto,
     fontSize: 16,
   },
-  enviar: { width: 50, borderRadius: 14, backgroundColor: "#208AEF", alignItems: "center", justifyContent: "center" },
+  enviar: { width: 50, borderRadius: 14, backgroundColor: TEMA.accion, alignItems: "center", justifyContent: "center" },
   atenuado: { opacity: 0.5 },
   error: { color: TEMA.error, fontSize: 13 },
   etiqueta: { color: TEMA.textoSuave, fontSize: 13, marginTop: 4 },

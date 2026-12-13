@@ -1,4 +1,4 @@
-import Ionicons from "@expo/vector-icons/Ionicons";
+import { Check, CircleX, Info, Undo2 } from "lucide-react-native";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 
 import { formatearDinero } from "@/shared/lib/texto";
@@ -73,7 +73,7 @@ function TarjetaOperacion({
           </Text>
           <Text style={styles.secundario}>
             {op.tipo !== "abono" && op.cantidad !== 1 ? `${formatearDinero(op.precio_unitario)} c/u` : ""}
-            {op.cliente && op.tipo !== "abono" ? `  👤 ${op.cliente}` : ""}
+            {op.cliente && op.tipo !== "abono" ? `  Cliente: ${op.cliente}` : ""}
           </Text>
         </View>
         <Text style={[styles.monto, estado === "deshecha" && styles.tachado]}>{formatearDinero(op.total)}</Text>
@@ -81,14 +81,14 @@ function TarjetaOperacion({
 
       {resultado.error ? (
         <View style={styles.aviso}>
-          <Ionicons name="close-circle" size={16} color={TEMA.error} />
+          <CircleX size={16} color={TEMA.error} />
           <Text style={[styles.avisoTexto, { color: TEMA.error }]}>No se registró: {resultado.error}</Text>
         </View>
       ) : null}
       {estado === "registrada"
         ? resultado.avisos.map((aviso) => (
             <View key={aviso} style={styles.aviso}>
-              <Ionicons name="information-circle" size={16} color={TEMA.fiado} />
+              <Info size={16} color={TEMA.fiado} />
               <Text style={styles.avisoTexto}>{aviso}</Text>
             </View>
           ))
@@ -106,13 +106,16 @@ function TarjetaOperacion({
             <ActivityIndicator size="small" color={TEMA.texto} />
           ) : (
             <>
-              <Ionicons name="arrow-undo" size={14} color={TEMA.texto} />
+              <Undo2 size={14} color={TEMA.texto} />
               <Text style={styles.deshacerTexto}>Deshacer</Text>
             </>
           )}
         </Pressable>
       ) : estado === "deshecha" ? (
-        <Text style={styles.deshecha}>Deshecho ✓</Text>
+        <View style={styles.deshechaFila}>
+          <Check size={14} color={TEMA.textoSuave} />
+          <Text style={styles.deshecha}>Deshecho</Text>
+        </View>
       ) : null}
     </View>
   );
@@ -149,5 +152,6 @@ const styles = StyleSheet.create({
   },
   presionado: { opacity: 0.7 },
   deshacerTexto: { color: TEMA.texto, fontSize: 13, fontWeight: "600" },
-  deshecha: { alignSelf: "flex-end", color: TEMA.textoSuave, fontSize: 13 },
+  deshechaFila: { alignSelf: "flex-end", flexDirection: "row", alignItems: "center", gap: 4 },
+  deshecha: { color: TEMA.textoSuave, fontSize: 13 },
 });

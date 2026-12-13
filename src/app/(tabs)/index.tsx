@@ -5,7 +5,6 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import { BotonModoMostrador } from "@/features/caja/components/BotonModoMostrador";
 import { MovimientoModal, type MovimientoParsedResult } from "@/features/caja/components/MovimientoModal";
-import { COLORES } from "@/features/caja/components/colores";
 import { GridKpis } from "@/features/caja/components/GridKpis";
 import { HeaderNegocio } from "@/features/caja/components/HeaderNegocio";
 import { ItemMovimiento } from "@/features/caja/components/ItemMovimiento";
@@ -15,6 +14,7 @@ import { useKpisCaja, type Periodo } from "@/features/caja/hooks/useKpisCaja";
 import { useMovimientosCaja } from "@/features/caja/hooks/useMovimientosCaja";
 import { registrarMovimientoManual } from "@/features/caja/services/registroManual.service";
 import { ActionButton } from "@/shared/components/ActionButton";
+import { colors } from "@/shared/theme/colors";
 
 const NOMBRE_NEGOCIO = "Mi tienda";
 const ALTO_BOTON_FLOTANTE = 80;
@@ -67,12 +67,12 @@ export default function CajaScreen() {
         ListHeaderComponent={encabezado}
         ListEmptyComponent={
           cargando ? (
-            <ActivityIndicator style={styles.cargando} color={COLORES.primario} />
+            <ActivityIndicator style={styles.cargando} color={colors.espresso} />
           ) : error ? undefined : (
             <Text style={styles.vacio}>Aún no hay movimientos. Usa el modo mostrador para registrar tu primera venta.</Text>
           )
         }
-        refreshControl={<RefreshControl refreshing={refrescando} onRefresh={refrescar} tintColor={COLORES.primario} />}
+        refreshControl={<RefreshControl refreshing={refrescando} onRefresh={refrescar} tintColor={colors.espresso} />}
         contentContainerStyle={[styles.contenido, { paddingBottom: ALTO_BOTON_FLOTANTE + 24 }]}
       />
       <BotonModoMostrador onPress={() => router.push("/modo-mostrador")} />
@@ -86,11 +86,11 @@ export default function CajaScreen() {
 }
 
 const styles = StyleSheet.create({
-  pantalla: { flex: 1, backgroundColor: COLORES.fondo },
+  pantalla: { flex: 1, backgroundColor: colors.background },
   contenido: { padding: 16 },
   filaMovimientos: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 4, marginBottom: 10 },
-  subtitulo: { fontSize: 18, fontWeight: "700", color: COLORES.texto },
-  error: { color: COLORES.gasto, marginBottom: 10 },
+  subtitulo: { fontSize: 18, fontWeight: "700", color: colors.textPrimary },
+  error: { color: colors.dangerText, marginBottom: 10 },
   cargando: { marginTop: 24 },
-  vacio: { textAlign: "center", color: COLORES.textoSuave, marginTop: 16, paddingHorizontal: 24 },
+  vacio: { textAlign: "center", color: colors.textSecondary, marginTop: 16, paddingHorizontal: 24 },
 });

@@ -1,7 +1,7 @@
-import Ionicons from "@expo/vector-icons/Ionicons";
+import { Mic } from "lucide-react-native";
 import { Pressable, StyleSheet, Text } from "react-native";
 
-import { COLORES } from "./colores";
+import { colors } from "@/shared/theme/colors";
 
 /** Botón flotante que abre el modo mostrador. */
 export function BotonModoMostrador({ onPress }: { onPress: () => void }) {
@@ -12,7 +12,7 @@ export function BotonModoMostrador({ onPress }: { onPress: () => void }) {
       accessibilityRole="button"
       accessibilityLabel="Activar modo mostrador por voz"
     >
-      <Ionicons name="mic" size={22} color="#fff" />
+      <Mic size={22} color={colors.onDark} />
       <Text style={styles.texto}>Activar Modo Mostrador</Text>
     </Pressable>
   );
@@ -26,7 +26,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
-    backgroundColor: COLORES.primario,
+    backgroundColor: colors.espresso,
     paddingVertical: 14,
     paddingHorizontal: 22,
     borderRadius: 999,
@@ -37,5 +37,5 @@ const styles = StyleSheet.create({
     elevation: 6,
   },
   presionado: { opacity: 0.85, transform: [{ scale: 0.98 }] },
-  texto: { color: "#fff", fontSize: 16, fontWeight: "700" },
+  texto: { color: colors.onDark, fontSize: 16, fontWeight: "700" },
 });

@@ -1,28 +1,25 @@
-import Ionicons from "@expo/vector-icons/Ionicons";
-import type { ComponentProps } from "react";
+import { TrendingDown, TrendingUp, Users, Wallet, type LucideIcon } from "lucide-react-native";
 import { StyleSheet, Text, View } from "react-native";
 
 import { formatearDinero } from "@/shared/lib/texto";
 
 import type { KpisCaja } from "../services/kpis.service";
-import { COLORES } from "./colores";
-
-type NombreIcono = ComponentProps<typeof Ionicons>["name"];
+import { colors } from "@/shared/theme/colors";
 
 type TarjetaKpiProps = {
   titulo: string;
   valor: number;
   detalle?: string;
-  icono: NombreIcono;
+  icono: LucideIcon;
   color: string;
   fondo: string;
 };
 
-function TarjetaKpi({ titulo, valor, detalle, icono, color, fondo }: TarjetaKpiProps) {
+function TarjetaKpi({ titulo, valor, detalle, icono: Icono, color, fondo }: TarjetaKpiProps) {
   return (
     <View style={styles.tarjeta}>
       <View style={[styles.icono, { backgroundColor: fondo }]}>
-        <Ionicons name={icono} size={18} color={color} />
+        <Icono size={18} color={color} />
       </View>
       <Text style={styles.titulo}>{titulo}</Text>
       <Text style={[styles.valor, { color }]} numberOfLines={1} adjustsFontSizeToFit>
@@ -44,26 +41,26 @@ export function GridKpis({ kpis }: { kpis: KpisCaja }) {
       <TarjetaKpi
         titulo="Ventas totales"
         valor={kpis.ventas}
-        icono="trending-up"
-        color={COLORES.venta}
-        fondo={COLORES.ventaFondo}
-        detalle={kpis.productoEstrella ? `⭐ ${kpis.productoEstrella.nombre}` : undefined}
+        icono={TrendingUp}
+        color={colors.successText}
+        fondo={colors.successBg}
+        detalle={kpis.productoEstrella ? `Más vendido: ${kpis.productoEstrella.nombre}` : undefined}
       />
-      <TarjetaKpi titulo="Gastos" valor={kpis.gastos} icono="trending-down" color={COLORES.gasto} fondo={COLORES.gastoFondo} />
+      <TarjetaKpi titulo="Gastos" valor={kpis.gastos} icono={TrendingDown} color={colors.dangerText} fondo={colors.dangerBg} />
       <TarjetaKpi
         titulo="Ganancia neta"
         valor={kpis.gananciaNeta}
-        icono="wallet-outline"
-        color={gananciaPositiva ? COLORES.ganancia : COLORES.gasto}
-        fondo={gananciaPositiva ? COLORES.gananciaFondo : COLORES.gastoFondo}
+        icono={Wallet}
+        color={gananciaPositiva ? colors.plomo : colors.dangerText}
+        fondo={gananciaPositiva ? colors.surfacePlomo : colors.dangerBg}
         detalle="Ventas − gastos"
       />
       <TarjetaKpi
         titulo="Por cobrar"
         valor={kpis.porCobrar}
-        icono="people-outline"
-        color={COLORES.fiado}
-        fondo={COLORES.fiadoFondo}
+        icono={Users}
+        color={colors.warningText}
+        fondo={colors.warningBg}
         detalle={`Fiado en el periodo: ${formatearDinero(kpis.fiadoEnPeriodo)}`}
       />
     </View>
@@ -74,15 +71,15 @@ const styles = StyleSheet.create({
   grid: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", rowGap: 12, marginBottom: 12 },
   tarjeta: {
     width: "48.5%",
-    backgroundColor: COLORES.tarjeta,
+    backgroundColor: colors.surface,
     borderRadius: 16,
     padding: 14,
     gap: 4,
     borderWidth: 1,
-    borderColor: COLORES.borde,
+    borderColor: colors.border,
   },
   icono: { width: 32, height: 32, borderRadius: 10, alignItems: "center", justifyContent: "center", marginBottom: 4 },
-  titulo: { fontSize: 13, color: COLORES.textoSuave, fontWeight: "600" },
+  titulo: { fontSize: 13, color: colors.textMuted, fontWeight: "600" },
   valor: { fontSize: 24, fontWeight: "800" },
-  detalle: { fontSize: 12, color: COLORES.textoSuave },
+  detalle: { fontSize: 12, color: colors.textMuted },
 });

@@ -1,7 +1,7 @@
-import Ionicons from "@expo/vector-icons/Ionicons";
+import { Sparkles } from "lucide-react-native";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 
-import { COLORES } from "./colores";
+import { colors } from "@/shared/theme/colors";
 
 type Props = {
   consejo: string | null;
@@ -14,13 +14,13 @@ export function TarjetaDiagnosticoIA({ consejo, cargando, error, onAnalizar }: P
   return (
     <View style={styles.tarjeta}>
       <View style={styles.encabezado}>
-        <Ionicons name="sparkles" size={18} color={COLORES.ia} />
+        <Sparkles size={18} color={colors.espresso} />
         <Text style={styles.titulo}>Diagnóstico rápido IA</Text>
       </View>
 
       {cargando ? (
         <View style={styles.fila}>
-          <ActivityIndicator color={COLORES.ia} />
+          <ActivityIndicator color={colors.espresso} />
           <Text style={styles.texto}>Analizando tus movimientos…</Text>
         </View>
       ) : error ? (
@@ -44,14 +44,14 @@ export function TarjetaDiagnosticoIA({ consejo, cargando, error, onAnalizar }: P
 }
 
 const styles = StyleSheet.create({
-  tarjeta: { backgroundColor: COLORES.iaFondo, borderRadius: 16, padding: 16, gap: 10, marginBottom: 12 },
+  tarjeta: { backgroundColor: colors.surfaceElevated, borderRadius: 16, padding: 16, gap: 10, marginBottom: 12 },
   encabezado: { flexDirection: "row", alignItems: "center", gap: 6 },
-  titulo: { fontSize: 15, fontWeight: "700", color: COLORES.ia },
+  titulo: { fontSize: 15, fontWeight: "700", color: colors.espresso },
   fila: { flexDirection: "row", alignItems: "center", gap: 8 },
-  texto: { fontSize: 14, color: COLORES.textoSuave },
-  consejo: { fontSize: 16, lineHeight: 22, color: COLORES.texto, fontWeight: "500" },
-  error: { fontSize: 14, color: COLORES.gasto },
-  boton: { alignSelf: "flex-start", backgroundColor: COLORES.ia, paddingVertical: 8, paddingHorizontal: 14, borderRadius: 10 },
+  texto: { fontSize: 14, color: colors.textSecondary },
+  consejo: { fontSize: 16, lineHeight: 22, color: colors.textPrimary, fontWeight: "500" },
+  error: { fontSize: 14, color: colors.dangerText },
+  boton: { alignSelf: "flex-start", backgroundColor: colors.espresso, paddingVertical: 8, paddingHorizontal: 14, borderRadius: 10 },
   botonPresionado: { opacity: 0.7 },
-  botonTexto: { color: "#fff", fontWeight: "700", fontSize: 14 },
+  botonTexto: { color: colors.onDark, fontWeight: "700", fontSize: 14 },
 });

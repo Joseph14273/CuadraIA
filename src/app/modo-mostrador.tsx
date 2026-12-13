@@ -1,8 +1,8 @@
-import Ionicons from "@expo/vector-icons/Ionicons";
 import { useKeepAwake } from "expo-keep-awake";
 import { router } from "expo-router";
 import * as Speech from "expo-speech";
 import { StatusBar } from "expo-status-bar";
+import { X, Volume2 } from "lucide-react-native";
 import { useCallback } from "react";
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -57,7 +57,7 @@ export default function ModoMostradorScreen() {
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === "ios" ? "padding" : undefined}>
         <View style={styles.barra}>
           <Pressable onPress={() => router.back()} hitSlop={12} accessibilityRole="button" accessibilityLabel="Salir">
-            <Ionicons name="close" size={28} color={TEMA.texto} />
+            <X size={28} color={TEMA.texto} />
           </Pressable>
           <Text style={styles.marca}>Cuadra</Text>
           <View style={styles.proveedor}>
@@ -95,7 +95,7 @@ export default function ModoMostradorScreen() {
 
           {orden.respuesta ? (
             <View style={styles.respuesta}>
-              <Ionicons name="volume-high" size={18} color={TEMA.texto} />
+              <Volume2 size={18} color={TEMA.texto} />
               <Text style={styles.respuestaTexto}>{orden.respuesta}</Text>
             </View>
           ) : null}
